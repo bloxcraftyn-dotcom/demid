@@ -1,0 +1,333 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Микроблоги — Мини-соцсеть</title>
+<style>
+  :root {
+    --bg: #0f1226;
+    --card: #1a1f3a;
+    --card-2: #232947;
+    --text: #eef0ff;
+    --muted: #9aa3c7;
+    --accent: #6ee7ff;
+    --accent-2: #ffd166;
+    --like: #ff5d8f;
+    --ok: #57e389;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: "Segoe UI", "SF Pro Display", system-ui, sans-serif;
+    background: radial-gradient(1200px 800px at 80% -10%, #1d2a52 0%, var(--bg) 55%);
+    color: var(--text);
+    min-height: 100vh;
+    padding: 24px 14px 60px;
+  }
+  .wrap { max-width: 640px; margin: 0 auto; }
+  header { text-align: center; margin-bottom: 22px; }
+  header h1 {
+    font-size: clamp(28px, 6vw, 40px);
+    font-weight: 800; letter-spacing: -0.5px;
+    background: linear-gradient(90deg, #6ee7ff, #c084fc, #ffd166);
+    -webkit-background-clip: text; background-clip: text; color: transparent;
+  }
+  header p { color: var(--muted); margin-top: 6px; font-size: 14px; }
+
+  .composer {
+    background: var(--card); border: 1px solid #2a3159; border-radius: 18px;
+    padding: 18px; margin-bottom: 20px; box-shadow: 0 10px 30px rgba(0,0,0,.35);
+  }
+  .composer textarea {
+    width: 100%; resize: vertical; min-height: 72px; border: 1px solid #2a3159;
+    background: var(--card-2); color: var(--text); border-radius: 12px;
+    padding: 12px; font-size: 15px; font-family: inherit; line-height: 1.45;
+  }
+  .composer textarea:focus { outline: 2px solid var(--accent); border-color: transparent; }
+  .composer .row { display: flex; gap: 10px; margin-top: 12px; align-items: center; flex-wrap: wrap; }
+  .avatar-text { color: var(--muted); font-size: 13px; }
+  button {
+    cursor: pointer; border: none; border-radius: 10px; font-size: 14px; font-weight: 600;
+    padding: 10px 18px; font-family: inherit; transition: transform .08s ease, filter .15s ease;
+  }
+  button:hover { filter: brightness(1.1); }
+  button:active { transform: scale(.97); }
+  .btn-primary { background: linear-gradient(90deg, var(--accent), #c084fc); color: #0b1030; }
+  .btn-ghost { background: transparent; color: var(--muted); border: 1px solid #2a3159; padding: 8px 14px; }
+  .btn-ghost:hover { color: var(--text); border-color: var(--accent); }
+
+  .stats { display: flex; justify-content: space-between; color: var(--muted); font-size: 13px; margin: 0 2px 14px; }
+
+  .post {
+    background: var(--card); border: 1px solid #2a3159; border-radius: 18px;
+    padding: 16px; margin-bottom: 14px; box-shadow: 0 8px 24px rgba(0,0,0,.28);
+  }
+  .post-head { display: flex; align-items: center; gap: 12px; }
+  .avatar {
+    width: 46px; height: 46px; border-radius: 50%; flex: 0 0 46px;
+    display: flex; align-items: center; justify-content: center;
+    font-weight: 800; font-size: 18px; color: #0b1030;
+    background: linear-gradient(135deg, var(--av1), var(--av2));
+  }
+  .meta { min-width: 0; flex: 1; }
+  .meta .name { font-weight: 700; font-size: 15px; }
+  .meta .time { color: var(--muted); font-size: 12px; margin-top: 2px; }
+  .body { margin: 12px 0 10px; font-size: 15px; line-height: 1.5; white-space: pre-wrap; word-break: break-word; }
+  .tag {
+    display: inline-block; background: #22306b; color: var(--accent);
+    border-radius: 999px; padding: 3px 10px; font-size: 12px; margin: 0 6px 6px 0;
+  }
+  .actions { display: flex; align-items: center; gap: 18px; color: var(--muted); border-top: 1px solid #272f5a; padding-top: 12px; }
+  .actions button { background: none; padding: 6px 4px; color: var(--muted); font-size: 14px; display: inline-flex; align-items: center; gap: 6px; }
+  .actions button:hover { color: var(--text); filter: none; }
+  .actions button.liked { color: var(--like); }
+  .actions .comment-toggle { margin-left: auto; }
+  .comments { display: none; border-top: 1px solid #272f5a; margin-top: 12px; padding-top: 10px; }
+  .comments.open { display: block; }
+  .comment { display: flex; gap: 10px; padding: 8px 0; font-size: 14px; }
+  .comment .c-avatar { width: 28px; height: 28px; font-size: 11px; flex: 0 0 28px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-weight: 700; color: #0b1030; background: linear-gradient(135deg, var(--av1), var(--av2)); }
+  .comment .c-body { background: var(--card-2); border-radius: 12px; padding: 8px 12px; flex: 1; line-height: 1.4; }
+  .comment .c-name { font-weight: 700; color: var(--accent); font-size: 12px; margin-bottom: 2px; }
+  .comment-form { display: flex; gap: 8px; margin-top: 10px; }
+  .comment-form input {
+    flex: 1; background: var(--card-2); border: 1px solid #2a3159; color: var(--text);
+    border-radius: 10px; padding: 9px 12px; font-family: inherit; font-size: 14px;
+  }
+  .comment-form input:focus { outline: 2px solid var(--accent); border-color: transparent; }
+
+  .empty { text-align: center; color: var(--muted); background: var(--card); border: 1px dashed #2a3159; border-radius: 18px; padding: 48px 18px; }
+  .empty .emoji { font-size: 44px; margin-bottom: 10px; }
+
+  .toast {
+    position: fixed; bottom: 24px; left: 50%; transform: translateX(-50%) translateY(20px);
+    background: var(--card-2); border: 1px solid var(--ok); color: var(--ok);
+    padding: 10px 18px; border-radius: 999px; font-size: 14px; opacity: 0; transition: all .3s ease; pointer-events: none; z-index: 10;
+  }
+  .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+  footer { text-align: center; color: var(--muted); font-size: 12px; margin-top: 26px; }
+  .clear-btn { display: block; margin: 0 auto 34px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>Пульс</h1>
+    <p>мини-соцсеть: посты, лайки и комментарии — всё локально в вашем браузере</p>
+  </header>
+
+  <div class="composer">
+    <textarea id="text" placeholder="Что у вас сегодня на уме?" maxlength="500"></textarea>
+    <div class="row">
+      <div class="avatar-text" id="whoami"></div>
+      <button class="btn-primary" id="publish">Опубликовать</button>
+      <button class="btn-ghost" id="resetName" title="Сменить имя">Сменить имя</button>
+    </div>
+  </div>
+
+  <div class="stats"><span id="statPosts">0 постов</span><span id="statLikes">0 лайков</span></div>
+
+  <div id="feed"></div>
+
+  <button class="btn-ghost clear-btn" id="clearAll">🗑 Очистить все данные</button>
+
+  <footer>Сделано в один файл: HTML + CSS + JS. Данные хранятся в localStorage вашего браузера.</footer>
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+(function () {
+  const KEY = 'pulse.mini.v1';
+  let data = load();
+  let me = data.me || 'Гость';
+
+  const feed = document.getElementById('feed');
+  const text = document.getElementById('text');
+  const whoami = document.getElementById('whoami');
+  const toast = document.getElementById('toast');
+
+  function load() {
+    try { return JSON.parse(localStorage.getItem(KEY)) || { me: null, posts: [] }; }
+    catch (e) { return { me: null, posts: [] }; }
+  }
+  function save() { localStorage.setItem(KEY, JSON.stringify(data)); }
+
+  function notify(msg) {
+    toast.textContent = msg;
+    toast.classList.add('show');
+    setTimeout(() => toast.classList.remove('show'), 1800);
+  }
+
+  function initials(name) {
+    const parts = name.trim().split(/\s+/);
+    return ((parts[0]?.[0] || '') + (parts[1]?.[0] || '')).toUpperCase() || '·';
+  }
+
+  function avatarColors(name) {
+    const palette = [
+      ['#6ee7ff', '#c084fc'], ['#ffd166', '#ff8fab'], ['#57e389', '#6ee7ff'],
+      ['#ff8fab', '#ffd166'], ['#c084fc', '#6ee7ff'], ['#9be15d', '#f9d423']
+    ];
+    let h = 0; for (const ch of name) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
+    return palette[h % palette.length];
+  }
+
+  function timeAgo(ts) {
+    const s = Math.floor((Date.now() - ts) / 1000);
+    if (s < 60) return 'только что';
+    const m = Math.floor(s / 60); if (m < 60) return m + ' мин назад';
+    const h = Math.floor(m / 60); if (h < 24) return h + ' ч назад';
+    const d = Math.floor(h / 24); if (d < 7) return d + ' дн назад';
+    return new Date(ts).toLocaleDateString('ru-RU');
+  }
+
+  function esc(s) {
+    return s.replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  }
+
+  function render() {
+    whoami.innerHTML = `Вы: <b style="color:var(--accent)">${esc(me)}</b>`;
+    const posts = data.posts.slice().sort((a, b) => b.ts - a.ts);
+    document.getElementById('statPosts').textContent = posts.length + ' ' + plural(posts.length, 'пост', 'поста', 'постов');
+    const likes = posts.reduce((sum, p) => sum + p.likes, 0);
+    document.getElementById('statLikes').textContent = likes + ' ' + plural(likes, 'лайк', 'лайка', 'лайков');
+
+    if (!posts.length) {
+      feed.innerHTML = '<div class="empty"><div class="emoji">✍️</div><div>Пока пусто — напишите первый пост выше!</div></div>';
+      return;
+    }
+
+    feed.innerHTML = posts.map(p => {
+      const [c1, c2] = avatarColors(p.name);
+      const liked = p.liked ? ' class="liked"' : '';
+      const tags = (p.tags || []).map(t => `<span class="tag">#${esc(t)}</span>`).join('');
+      const comments = (p.comments || []).map(cm => {
+        const [cc1, cc2] = avatarColors(cm.name);
+        return `<div class="comment">
+          <div class="c-avatar" style="--av1:${cc1};--av2:${cc2}">${esc(initials(cm.name))}</div>
+          <div class="c-body"><div class="c-name">${esc(cm.name)}</div>${esc(cm.text)}</div>
+        </div>`;
+      }).join('');
+      return `<article class="post">
+        <div class="post-head">
+          <div class="avatar" style="--av1:${c1};--av2:${c2}">${esc(initials(p.name))}</div>
+          <div class="meta"><div class="name">${esc(p.name)}</div><div class="time">${timeAgo(p.ts)}</div></div>
+        </div>
+        <div class="body">${esc(p.text)}</div>
+        ${tags ? `<div>${tags}</div>` : ''}
+        <div class="actions">
+          <button data-like="${p.id}"${liked}>❤️ <span>${p.likes}</span></button>
+          <button data-comment="${p.id}">💬 <span>${(p.comments || []).length}</span></button>
+          <button class="comment-toggle" data-toggle="${p.id}">Комментировать</button>
+          ${p.name === me ? `<button data-del="${p.id}" style="margin-left:8px;color:var(--muted)">Удалить</button>` : ''}
+        </div>
+        <div class="comments" id="c-${p.id}">
+          ${comments}
+          <div class="comment-form">
+            <input type="text" maxlength="200" placeholder="Ваш комментарий…" data-input="${p.id}">
+            <button class="btn-primary" data-send="${p.id}">Отправить</button>
+          </div>
+        </div>
+      </article>`;
+    }).join('');
+  }
+
+  function plural(n, one, few, many) {
+    const m = Math.abs(n) % 100, d = m % 10;
+    if (m > 10 && m < 20) return many;
+    if (d > 1 && d < 5) return few;
+    if (d === 1) return one;
+    return many;
+  }
+
+  function parseTags(t) {
+    const matches = t.match(/#[\wа-яёА-ЯЁ-]+/g) || [];
+    return [...new Set(matches.map(s => s.slice(1)))].slice(0, 5);
+  }
+
+  // Показываем имя из настройки
+  function applyName() {
+    whoami.innerHTML = '';
+    const n = prompt('Как вас зовут? (ваше имя в ленте)', me);
+    if (n && n.trim()) { me = n.trim().slice(0, 24); data.me = me; save(); }
+    render();
+  }
+
+  document.getElementById('resetName').addEventListener('click', applyName);
+
+  document.getElementById('publish').addEventListener('click', () => {
+    const t = text.value.trim();
+    if (!t) { notify('Напишите что-нибудь 🙂'); text.focus(); return; }
+    const tags = parseTags(t);
+    const cleaned = t.replace(/#[\wа-яёА-ЯЁ-]+/g, '').trim();
+    data.posts.push({ id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6), name: me, text: cleaned || t, tags, ts: Date.now(), likes: 0, liked: false, comments: [] });
+    save();
+    text.value = '';
+    render();
+    notify('Пост опубликован 🎉');
+  });
+
+  document.getElementById('clearAll').addEventListener('click', () => {
+    if (!confirm('Удалить все посты и комментарии? Это действие нельзя отменить.')) return;
+    data = { me: data.me, posts: [] };
+    save(); render();
+    notify('Данные очищены');
+  });
+
+  feed.addEventListener('click', e => {
+    const btn = e.target.closest('button');
+    if (!btn) return;
+    if (btn.dataset.like) {
+      const p = data.posts.find(x => x.id === btn.dataset.like);
+      if (!p) return;
+      p.likes += p.liked ? -1 : 1;
+      p.liked = !p.liked;
+      save(); render();
+      return;
+    }
+    if (btn.dataset.toggle) {
+      const el = document.getElementById('c-' + btn.dataset.toggle);
+      const open = el.classList.toggle('open');
+      btn.textContent = open ? 'Скрыть' : 'Комментировать';
+      if (open) setTimeout(() => el.querySelector('input')?.focus(), 50);
+      return;
+    }
+    if (btn.dataset.del) {
+      const p = data.posts.find(x => x.id === btn.dataset.del);
+      if (!p) return;
+      if (!confirm('Удалить этот пост?')) return;
+      data.posts = data.posts.filter(x => x.id !== p.id);
+      save(); render(); notify('Пост удалён'); return;
+    }
+    if (btn.dataset.send) {
+      const input = feed.querySelector(`input[data-input="${btn.dataset.send}"]`);
+      const p = data.posts.find(x => x.id === btn.dataset.send);
+      if (!p) return;
+      const t = input.value.trim();
+      if (!t) { notify('Напишите комментарий'); input.focus(); return; }
+      p.comments = p.comments || [];
+      p.comments.push({ name: me, text: t, ts: Date.now() });
+      save(); render();
+      return;
+    }
+  });
+
+  feed.addEventListener('keydown', e => {
+    if (e.key !== 'Enter') return;
+    const input = e.target.closest('input[data-input]');
+    if (!input) return;
+    const btn = feed.querySelector(`button[data-send="${input.dataset.input}"]`);
+    if (btn) btn.click();
+  });
+
+  // Если имя ещё не задано — спросим в шапке
+  if (!data.me) {
+    me = 'Гость';
+    setTimeout(() => { const n = prompt('Как вас зовут? (ваше имя в ленте)', me); if (n && n.trim()) { me = n.trim().slice(0, 24); data.me = me; save(); } render(); }, 300);
+  } else me = data.me;
+
+  render();
+})();
+</script>
+</body>
+</html>
